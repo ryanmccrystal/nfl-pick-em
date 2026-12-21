@@ -373,16 +373,21 @@ async function loadData() {
 
     html += "</tr></thead><tbody>";
 
-    // Get winners and losers from the entire worksheet
+    // Results are stored in S2:S19 (winners), T2:T19 (losers),
+    // and S22:S25 (ties) on each weekly worksheet.
     const winners = new Set();
     const losers = new Set();
+    const ties = new Set();
 
-    rows.forEach(row => {
+    rows.slice(0, 18).forEach(row => {
       const winner = String(row[18] || "").trim();
       const loser = String(row[19] || "").trim();
-
       if (winner) winners.add(winner);
       if (loser) losers.add(loser);
+    });
+    rows.slice(20, 24).forEach(row => {
+      const tiedTeam = String(row[18] || "").trim();
+      if (tiedTeam) ties.add(tiedTeam);
     });
 
     // Build participant rows
@@ -422,6 +427,8 @@ async function loadData() {
             cellStyle = "background-color: #32c98d;";
           } else if (losers.has(pick)) {
             cellStyle = "background-color: #fc6799;";
+          } else if (ties.has(pick)) {
+            cellStyle = "background-color: #ffd966;";
           }
         }
 
@@ -849,14 +856,9 @@ function buildPlayerPage(data, username, lastNames) {
     const wildcardPos = wildcardIndex >= 0 ? wildcardIndex : -1;
     const orderedPositions = pickIndexes.map((_, pos) => pos);
 
-    const winners = new Set();
-    const losers = new Set();
-    rows.forEach(row => {
-      const winner = String(row[18] || "").trim();
-      const loser = String(row[19] || "").trim();
-      if (winner) winners.add(winner);
-      if (loser) losers.add(loser);
-    });
+    const winners = new Set(rows.slice(0, 18).map(row => String(row[18] || "").trim()).filter(Boolean));
+    const losers = new Set(rows.slice(0, 18).map(row => String(row[19] || "").trim()).filter(Boolean));
+    const ties = new Set(rows.slice(20, 24).map(row => String(row[18] || "").trim()).filter(Boolean));
 
     const picks = orderedPositions.map(pos => {
       let pick = String(playerRow[pickIndexes[pos]] || "").trim();
@@ -887,6 +889,8 @@ function buildPlayerPage(data, username, lastNames) {
         cellStyle = "background-color: #32c98d;";
       } else if (colorPick && losers.has(colorPick)) {
         cellStyle = "background-color: #fc6799;";
+      } else if (colorPick && ties.has(colorPick)) {
+        cellStyle = "background-color: #ffd966;";
       }
 
       return { confidence, pick, cellStyle };
